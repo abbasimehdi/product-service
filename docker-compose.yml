@@ -1,0 +1,64 @@
+services:
+
+  # PHP Service
+  product_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: digitalocean.com/php
+    container_name: product_app
+    restart: unless-stopped
+    tty: true
+    environment:
+      SERVICE_NAME: product_app
+      SERVICE_TAGS: dev
+      UID: "${UID}"
+      GID: "${GID}"
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+      - ./docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
+    user: "${UID}:${GID}"   # Run container as host user
+    networks:
+      - app-network
+
+  # Nginx Service
+  product_webserver:
+    image: nginx:alpine
+    container_name: prodcut_webserver
+    restart: unless-stopped
+    tty: true
+    ports:
+      - "8001:80"
+      - "445:443"
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx/conf.d/:/etc/nginx/conf.d/
+    networks:
+      - app-network
+
+  # MySQL Service
+  product_db:
+    image: mysql
+    container_name: product_db
+    restart: unless-stopped
+    tty: true
+    ports:
+      - "3308:3306"
+    environment:
+      MYSQL_DATABASE: '${DB_DATABASE}'
+      MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
+      SERVICE_TAGS: dev
+      SERVICE_NAME: mysql
+    networks:
+      - app-network
+
+# Docker Networks
+networks:
+  app-network:
+    driver: bridge
+
+# Volumes
+volumes:
+  data:
+    driver: local
